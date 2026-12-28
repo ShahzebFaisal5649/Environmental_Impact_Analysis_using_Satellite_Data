@@ -1,0 +1,10 @@
+numpy
+rasterio
+requests
+# notebook
+earthengine-api
+folium
+matplotlib
+geopy
+flask
+pyngrok

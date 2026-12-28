@@ -1,92 +1,32 @@
+# Environmental impact analysis from satellite data
 
-# 🌍 Environmental Impact Analysis using Satellite Data
+Vegetation change measured from Landsat 8 and 9, shown over real terrain for three areas: the San Francisco Bay Area, south-west Kansas and Lahore, for 2019, 2021 and 2025.
 
-This project uses satellite data to analyze environmental changes over time. By leveraging image processing techniques, we aim to monitor and quantify environmental impacts such as deforestation, urban sprawl, and water body shrinkage. The analysis provides a valuable tool for researchers, policy-makers, and environmentalists to make data-driven decisions.
+## Web app
 
+```
+python -m http.server -d web 8000
+```
 
-## 📁 Project Structure
+A landing page and a workspace with a 3D terrain explorer, swipe comparison, change detection with an adjustable threshold, watched points with CSV export, and a method page. Static files only, no build step and no keys.
 
-Environmental\_Impact\_Analysis\_using\_Satellite\_Data.ipynb
-README.md
-requirements.txt (optional)
+## Data pipeline
 
-## 📌 Features
+```
+pip install -r requirements.txt
+python src/ndvi_analysis.py     # rebuilds web/data.json, about 10 minutes
+```
 
-- 📷 **Satellite Image Comparison**: Analyze before-and-after satellite images to detect environmental changes.
-- 🧠 **Image Processing**: NDVI (Normalized Difference Vegetation Index) and other spectral indices for vegetation and land analysis.
-- 📊 **Change Detection**: Visualize land cover changes using Python libraries.
-- 🗺️ **Region-Specific Analysis**: Tailor analysis to a specific geographic location using pre-processed satellite data.
+Scenes come from the Microsoft Planetary Computer (USGS Landsat Collection 2 Level-2 and Copernicus DEM GLO-30) with anonymous access. Digital numbers are scaled to reflectance, clouds and shadows are removed with the QA band, and each season is reduced to a median composite.
 
+Limits: a cell covers several hundred metres, three seasons do not make a trend, and Lahore is measured in February to April while the other areas use June to August.
 
-## 🛠️ Technologies Used
+## Notebook
 
-- Python 3.x  
-- NumPy  
-- OpenCV  
-- Matplotlib  
-- Rasterio  
-- EarthPy (if used)  
-- GDAL (optional)
+`Environmental_Impact_Analysis_using_Satellite_Data.ipynb` is the Google Earth Engine version. It needs your own Earth Engine account: set `EE_PROJECT`, and `NGROK_AUTHTOKEN` for the Flask tunnel cell. It has not been re-run since the corrections, so its outputs are cleared.
 
+Corrected: retired Collection 1 dataset, unscaled EVI, sampling without a scale, a map centred on the wrong area, time-lapse layers that were never added, and a tunnel token that was written into a cell.
 
-## 🚀 How to Run
+## Author
 
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/your-username/environmental-impact-analysis.git
-   cd environmental-impact-analysis
-
-
-2. **Install Dependencies**
-   *(If `requirements.txt` exists)*
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Launch Jupyter Notebook**
-
-   ```bash
-   jupyter notebook Environmental_Impact_Analysis_using_Satellite_Data.ipynb
-   ```
-
----
-
-## 📂 Input Data
-
-The notebook uses pre-downloaded satellite images of the same region taken at different times (e.g., before and after a natural disaster or over a span of years). Ensure the following:
-
-* Images are georeferenced
-* File formats: `.tif`, `.jpg`, or `.png`
-* Place them in the appropriate directory or update paths in the notebook
-
----
-
-## 📈 Example Use-Cases
-
-* Deforestation monitoring (Amazon, Indonesia)
-* Urban expansion (Lahore, Karachi)
-* Flood impact analysis (Sindh, Punjab)
-* Glacier retreat observation (Karakoram, Himalayas)
-
----
-
-## 📌 Future Improvements
-
-* Integrate Google Earth Engine for real-time data
-* Automate preprocessing of raw satellite imagery
-* Add support for time-series animation of environmental change
-
----
-
-## 🧑‍💻 Author
-
-**Shahzeb Faisal**
-📧 [l215649@lhr.nu.edu.pk](mailto:l215649@lhr.nu.edu.pk)
-🔗 [LinkedIn](https://www.linkedin.com/in/shahzeb-faisal-8b9190321/)
-
----
-
-## 📄 License
-
-This project is open-source and available under the [MIT License](LICENSE).
+[Shahzeb Faisal](https://github.com/ShahzebFaisal5649)

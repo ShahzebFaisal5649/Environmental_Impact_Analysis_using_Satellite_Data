@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenline · vegetation change from orbit</title>
+<meta name="description" content="Landsat vegetation composites draped over real terrain, with change detection between years.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="theme.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23405c17'/%3E%3Cpath d='M4 24l8-11 5 6 4-5 7 10z' fill='white'/%3E%3C/svg%3E">
+<style>.hero{background:var(--stage);color:var(--stage-ink)}.hero-copy p{color:#b3bda4}.hero .btn{background:transparent;color:var(--stage-ink);border-color:#56634a}.hero .btn.primary{background:#a9c95a;border-color:#a9c95a;color:#141a05}
+.land-nav:not(.solid) a:not(.btn),.land-nav:not(.solid) .brand{color:var(--stage-ink)}</style>
+</head>
+<body>
+<header class="land-nav">
+  <a class="brand" href="index.html"><svg viewBox='0 0 32 32'><rect width='32' height='32' rx='3' fill='#405c17'/><path d='M4 24l8-11 5 6 4-5 7 10z' fill='#fff'/></svg>Greenline</a>
+  <div class="links"><a href="#story">From orbit</a><a href="#tools">Tools</a><a class="btn primary" href="app.html">Open the workspace</a></div>
+</header>
+<main>
+<section class="hero">
+  <div class="stage" id="hero"></div>
+  <div class="hero-copy">
+    <h1><span><i style="--i:0">See where</i></span><span><i style="--i:1">the green went.</i></span></h1>
+    <p>Landsat summers laid over real terrain. Compare years, measure what changed and follow single places through time.</p>
+    <div class="row"><a class="btn primary" href="app.html#/area/bay">Explore the Bay Area</a><a class="btn" href="app.html#/change/lahore">Change around Lahore</a></div>
+  </div>
+</section>
+<section class="band" id="story"><div class="inner story">
+  <div id="steps"></div>
+  <div class="sticky"><div class="stage" id="tour"></div></div>
+</div></section>
+<section class="band"><div class="inner"><h2>Vegetated share of each area</h2><div class="scroll" id="table"></div><p class="muted">Share of clear pixels with NDVI above 0.4, from seasonal median composites.</p></div></section>
+<section class="band" id="tools"><div class="inner">
+  <h2>Work with the composites</h2>
+  <p class="lede">No account needed. Points you save stay on your device.</p>
+  <div class="feature-rows">
+    <a href="app.html#/area/bay" data-reveal><h3>3D explorer</h3><p>Orbit the terrain, switch years and layers, click anywhere to keep that point.</p><b>&rarr;</b></a>
+    <a href="app.html#/compare/kansas" data-reveal><h3>Swipe compare</h3><p>Drag a divider across two years of the same ground.</p><b>&rarr;</b></a>
+    <a href="app.html#/change/lahore" data-reveal><h3>Change detection</h3><p>Set the threshold and read the area gained and lost in square kilometres.</p><b>&rarr;</b></a>
+    <a href="app.html#/points" data-reveal><h3>Watched points</h3><p>NDVI over the years for the places you care about, with CSV export.</p><b>&rarr;</b></a>
+  </div>
+</div></section>
+</main>
+<footer class="foot"><span>Landsat 8 and 9 imagery courtesy of the U.S. Geological Survey. Copernicus DEM GLO-30. Both via Microsoft Planetary Computer.</span><a href="https://github.com/ShahzebFaisal5649/Environmental_Impact_Analysis_using_Satellite_Data">Source on GitHub</a></footer>
+<script type="module" src="home.js"></script>
+</body>
+</html>
