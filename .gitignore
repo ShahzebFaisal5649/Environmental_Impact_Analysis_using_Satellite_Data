@@ -1,2 +1,5 @@
 __pycache__/
 *.html.bak
+
+.vercel
+.env*.local
