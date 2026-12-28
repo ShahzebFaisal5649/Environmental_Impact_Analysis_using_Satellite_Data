@@ -253,6 +253,7 @@ export function createApp({ name, mark, home = "index.html", nav, routes, search
   };
   applyPrefs();
   const main = h("main", { id: "main", tabindex: -1 });
+  new MutationObserver(() => reveal(main)).observe(main, { childList: true, subtree: true }); // cards added after a fetch
   const links = new Map();
   const side = h("aside", { class: "side", id: "side" },
     h("a", { class: "brand", href: home }, mark(), h("span", null, name)),

@@ -223,3 +223,4 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 [data-motion=off] *,[data-motion=off] *::before,[data-motion=off] *::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}[data-reveal]{opacity:1;transform:none}}
 .g3 .chart{min-width:0}
+.g2 .chart{min-width:0}
