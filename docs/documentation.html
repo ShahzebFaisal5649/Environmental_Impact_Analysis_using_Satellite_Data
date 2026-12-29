@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Greenline documentation</title>
+<style>
+body{font:10.5pt/1.5 Georgia,serif;color:#08303f;margin:0}
+h1{font-size:28pt;margin:0 0 4pt;border-bottom:3px double #08303f;padding-bottom:8pt}
+h2{font-size:15pt;margin:20pt 0 6pt;border-bottom:1px solid #08303f;padding-bottom:3pt;break-after:avoid}
+h3{font-size:11.5pt;margin:12pt 0 4pt;break-after:avoid}
+table{width:100%;border-collapse:collapse;margin:6pt 0;font-size:9.5pt}
+th,td{border:1px solid #9fb3b8;padding:4pt 6pt;text-align:left;vertical-align:top}
+th{background:#efe3c2} tr{break-inside:avoid}
+figure{margin:10pt 0;break-inside:avoid} img{width:100%;border:1px solid #08303f} figcaption{font-size:9pt;color:#44606a}
+code{font-family:Consolas,monospace;font-size:9pt} pre{background:#efe3c2;padding:8pt;font-size:9pt}
+a{color:#a32a19}
+</style></head><body>
+<h1>Greenline</h1>
+<p>Vegetation change from Landsat 8 and 9 over real terrain, with site analysis tools and GIS export.<br>Live address: https://greenline-ndvi.vercel.app. Source: github.com/ShahzebFaisal5649/Environmental_Impact_Analysis_using_Satellite_Data</p>
+<h2>1. Overview</h2>
+<p>Greenline is a static web application for looking at how vegetation differs between seasons. Three study areas are prepared in advance. A user can also build an area anywhere on land; the browser reads public satellite scenes and elevation and runs the same processing. There are no accounts and no server of its own.</p>
+<figure><img src="img/home.jpg" alt="Landing page"><figcaption>Landing page</figcaption></figure>
+<h2>2. Features by role</h2>
+<p>There is one kind of user. The table lists the features by the job being done.</p>
+<table><tr><th>Job</th><th>Feature</th><th>Output</th></tr><tr><td>First look</td><td>Overview, 3D explorer (natural colour, vegetation, change, elevation, layers apart), swipe compare</td><td>PNG of the 3D view</td></tr><tr><td>Screening a region</td><td>Change detection with adjustable threshold, ranked connected patches of loss or gain, class transition matrix</td><td>GeoJSON, CSV</td></tr><tr><td>Site assessment</td><td>Areas of interest drawn or uploaded (GeoJSON, KML); statistics and transitions per year</td><td>CSV, GeoJSON, report</td></tr><tr><td>Cross-section</td><td>Transect with elevation and NDVI for every year</td><td>CSV</td></tr><tr><td>Field work</td><td>Sample points from CSV, GeoJSON or KML, or clicked on a map</td><td>CSV, GeoJSON</td></tr><tr><td>New location</td><td>Own study area: centre, size, season months, two to six years from 2013</td><td>All of the above</td></tr><tr><td>Hand-over</td><td>GeoTIFF rasters and a printable report</td><td>GeoTIFF, PDF</td></tr></table><figure><img src="img/explorer.jpg" alt="3D explorer with vegetation classes and an area of interest"><figcaption>3D explorer with vegetation classes and an area of interest</figcaption></figure><figure><img src="img/zones.jpg" alt="Statistics for one area of interest"><figcaption>Statistics for one area of interest</figcaption></figure><figure><img src="img/change.jpg" alt="Change map and hotspots"><figcaption>Change map and hotspots</figcaption></figure><figure><img src="img/transect.jpg" alt="Transect profile"><figcaption>Transect profile</figcaption></figure><figure><img src="img/report.jpg" alt="Report page"><figcaption>Report page</figcaption></figure><figure><img src="img/new.jpg" alt="Building a new study area"><figcaption>Building a new study area</figcaption></figure>
+<h2>3. Architecture</h2>
+<p>Plain HTML, CSS and ES modules served as static files. three.js 0.170.0 and web fonts come from public CDNs. The 3D view loads only when visible, pauses off screen, respects reduced motion and shows a message when WebGL is missing.</p>
+<table><tr><th>File (web/)</th><th>Purpose</th></tr><tr><td>index.html, home.js, landing.js</td><td>Landing page and scroll story</td></tr><tr><td>app.html, app.js</td><td>Workspace pages</td></tr><tr><td>kit.js</td><td>DOM helper, router, search, notes, settings, charts</td></tr><tr><td>data.js</td><td>Decoding, classes, painting, change statistics</td></tr><tr><td>geo.js</td><td>File parsing, zones, transitions, patches and outlines, transects</td></tr><tr><td>live.js</td><td>Builds a study area from the Planetary Computer</td></tr><tr><td>areas.js</td><td>Built-in and saved study areas (IndexedDB)</td></tr><tr><td>mapsheet.js</td><td>2D map with coordinates, scale bar, drawing</td></tr><tr><td>scene.js, scenes.js</td><td>three.js stage, terrain block, satellite pass</td></tr><tr><td>geotiff.js</td><td>GeoTIFF writer</td></tr></table>
+<h2>4. Data model</h2>
+<h3>Study area</h3>
+<table><tr><th>Field</th><th>Meaning</th></tr><tr><td>id, name, bbox</td><td>Identifier, label, west south east north in degrees (WGS 84)</td></tr><tr><td>window, n</td><td>Season as month-day pair, grid size (192)</td></tr><tr><td>metres, water</td><td>Elevation per cell; 1 where open water</td></tr><tr><td>years[y]</td><td>NDVI grid, mean NDVI and EVI, vegetated share, clear share, scene IDs; natural colour</td></tr></table>
+<h3>Stored in the browser</h3>
+<table><tr><th>Key</th><th>Content</th></tr><tr><td>localStorage greenline.points</td><td>Field points: id, area, cell, name, coordinates</td></tr><tr><td>localStorage greenline.zones</td><td>Areas of interest: id, area, name, rings</td></tr><tr><td>localStorage greenline.lines</td><td>Transects: id, area, name, coordinates</td></tr><tr><td>localStorage greenline.prefs, greenline.seen</td><td>Theme, motion, density, read notes</td></tr><tr><td>IndexedDB greenline / areas</td><td>Study areas built by the user</td></tr></table>
+<h2>5. External API</h2>
+<p>Greenline has no API of its own. It calls these public endpoints without a key.</p>
+<table><tr><th>Call</th><th>Use</th></tr><tr><td>POST planetarycomputer.microsoft.com/api/stac/v1/search</td><td>Find Landsat scenes under 30% cloud and elevation tiles</td></tr><tr><td>GET .../api/data/v1/item/bbox/{box}/192x192.npy</td><td>Read red, green, blue, near-infrared and quality pixels, or elevation</td></tr></table>
+<h3>Processing</h3>
+<p>Per path and row the clearest scenes are kept. Digital numbers become reflectance (x0.0000275 - 0.2). Fill, cloud, shadow, cirrus and snow are removed with the QA band. Each band is the median of what remains. NDVI = (NIR - Red) / (NIR + Red); EVI also uses blue. A cell is water when the QA band flags it in most scenes or it is at sea level. Classes: water (flag, or NDVI below 0), built or bare (below 0.2), sparse (below 0.4), moderate (below 0.6), dense.</p>
+<h2>6. Setup, tests and deployment</h2>
+<pre>python -m http.server -d web 8000      # run
+npm test                               # tests, Node 18 or later
+pip install -r requirements.txt
+python src/ndvi_analysis.py            # rebuild web/data.json
+python src/true_colour.py              # rebuild web/rgb/</pre>
+<p>Deployment: Vercel serves web/ as static files (vercel.json). No environment variables or database.</p>
+<h2>7. Quality checks and results</h2>
+<table><tr><th>Check</th><th>Result</th></tr><tr><td>npm test</td><td>15 tests, all passing</td></tr><tr><td>Every page at 1280 and 390 pixels in headless Chromium</td><td>No sideways scroll, no console errors</td></tr><tr><td>Drawing, uploads, downloads, delete, search, settings, mobile menu</td><td>Passed, including empty, broken and out-of-area files</td></tr><tr><td>A new area built from live data, cancelled once, reloaded and deleted</td><td>Passed</td></tr><tr><td>Exported GeoTIFF opened with GDAL (rasterio)</td><td>EPSG:4326, correct bounds, values match the source grid</td></tr><tr><td>Reduced motion; WebGL switched off</td><td>Still scene; message shown and tables remain</td></tr><tr><td>Markup in an uploaded name; spreadsheet formula in a CSV name</td><td>Shown as text; neutralised in exports</td></tr></table>
+<h3>Problems found and fixed</h3>
+<table><tr><th>Problem</th><th>Fix</th></tr><tr><td>Save image could capture an already cleared 3D drawing buffer</td><td>The scene is rendered and read in the same step</td></tr><tr><td>An empty message printed the word null on the New area page</td><td>Nothing is added when there are no saved areas</td></tr><tr><td>Change statistics divided by zero when no cell was clear</td><td>Guarded</td></tr><tr><td>A chart with no clear values produced invalid drawing</td><td>Shows a message instead</td></tr><tr><td>CSV export left cells starting with a minus sign or tab open to formula injection</td><td>Prefixed like other formula characters</td></tr><tr><td>On phones the scroll story showed its 3D view only after the text</td><td>The view now stays above the steps</td></tr><tr><td>Steep country looked like spikes at a fixed height stretch</td><td>Stretch now follows the relief</td></tr></table>
+<h2>8. Known limits</h2>
+<ul>
+<li>A cell is 100 m to several hundred metres wide, so small features blend together.</li>
+<li>Each year is one season; differences are not a trend and do not show a cause. No accuracy assessment against field data has been made.</li>
+<li>Vegetation classes are NDVI ranges, not surveyed land cover.</li>
+<li>Cloud missed by the quality band can remain. Cells with no clear view are marked.</li>
+<li>New areas depend on a public service that may be slow or unavailable.</li>
+<li>Saved work lives in one browser. Export it to keep or share it.</li>
+<li>Uploaded coordinates must be longitude and latitude (WGS 84). Shapefiles and projected files are not read.</li>
+<li>The Earth Engine notebook has not been re-run.</li>
+<li>Not tested on physical phones, Safari or Firefox.</li>
+</ul>
+<h2>Sources</h2>
+<p>Landsat 8 and 9 imagery courtesy of the U.S. Geological Survey. Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA. Both read through the Microsoft Planetary Computer.</p>
+</body></html>

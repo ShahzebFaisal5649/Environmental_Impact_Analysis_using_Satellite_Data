@@ -13,7 +13,7 @@ function webglOk() {
 }
 
 export function createStage(el, build, opts = {}) {
-  const ctl = { flyTo() {}, refresh() {}, dispose() {}, api: null };
+  const ctl = { flyTo() {}, refresh() {}, dispose() {}, snapshot: () => false, api: null };
   el.classList.add("stage");
   const note = Object.assign(document.createElement("p"), { className: "stage-note", textContent: "Preparing 3D view" });
   el.append(note);
@@ -71,9 +71,10 @@ export function createStage(el, build, opts = {}) {
     sun.position.set(7, 12, 5);
     if (opts.shadows) {
       sun.castShadow = true;
-      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.mapSize.set(2048, 2048);
       Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, far: 50 });
-      sun.shadow.bias = -0.0005;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.03;
       sun.shadow.radius = 4;
     }
     scene.add(sun);
@@ -207,6 +208,16 @@ export function createStage(el, build, opts = {}) {
         camera.setViewOffset(el.clientWidth, el.clientHeight, -el.clientWidth * opts.shift, 0, el.clientWidth, el.clientHeight);
       else camera.clearViewOffset();
     };
+    // the drawing buffer is cleared after compositing, so render and read it in the same task
+    ctl.snapshot = (done) => {
+      scene.background = new THREE.Color(opts.backdrop ?? 0x062633);
+      place();
+      renderer.render(scene, camera);
+      canvas.toBlob(done, "image/png");
+      scene.background = null;
+      dirty = true;
+      return true;
+    };
     renderer.setAnimationLoop((now) => {
       if (disposed || !el.isConnected) {
         renderer.setAnimationLoop(null);
@@ -214,7 +225,7 @@ export function createStage(el, build, opts = {}) {
         io.disconnect();
         scene.traverse((o) => {
           o.geometry?.dispose();
-          [].concat(o.material || []).forEach((m) => (m.map?.dispose(), m.dispose()));
+          [].concat(o.material || []).forEach((m) => (m.map?.dispose(), m.roughnessMap?.dispose(), m.dispose()));
         });
         renderer.dispose();
         renderer.forceContextLoss();

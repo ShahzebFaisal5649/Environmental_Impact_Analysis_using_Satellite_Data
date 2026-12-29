@@ -71,11 +71,13 @@ export function toast(message) {
 
 export function download(name, content, type = "text/csv") {
   const a = h("a", { href: content instanceof Blob ? URL.createObjectURL(content) : URL.createObjectURL(new Blob([content], { type })), download: name });
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 export const toCsv = (rows) =>
-  rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""').replace(/^([=+@])/, "'$1")}"`).join(",")).join("\n");
+  rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""').replace(/^([=+@\t\r]|-(?![\d.]+$))/, "'$1")}"`).join(",")).join("\n");
 
 export async function loadJson(url) {
   const r = await fetch(url);
@@ -107,7 +109,7 @@ export function reveal(root = document) {
         observer.unobserve(e.target);
         if (e.target.dataset.count !== undefined) countUp(e.target, +e.target.dataset.count, formats[e.target.dataset.format || "int"]);
       }),
-    { threshold: 0.12 }
+    { threshold: 0.01, rootMargin: "0px 0px -40px 0px" }
   );
   root.querySelectorAll("[data-reveal]:not(.in), [data-count]:not(.in)").forEach((n, i) => {
     n.style.setProperty("--delay", (i % 6) * 60 + "ms");
@@ -151,9 +153,10 @@ export const field = (label, control) => {
 };
 
 // ---------- charts
-export function lineChart({ series, labels, height = 280, format = (v) => v.toFixed(2), band, zero }) {
+export function lineChart({ series, labels, height = 280, format = (v) => v.toFixed(2), band, zero, dots = true, onHover, name }) {
   const W = 760, H = height, L = 52, B = 30, T = 12, R = 24;
   const values = series.flatMap((s) => s.values).concat(band ? [...band.low, ...band.high] : []).filter((v) => v != null);
+  if (!values.length) return h("p", { class: "muted" }, "No clear values to chart.");
   let lo = Math.min(...values), hi = Math.max(...values);
   if (zero) (lo = Math.min(lo, 0)), (hi = Math.max(hi, 0));
   const pad = (hi - lo || 1) * 0.08;
@@ -161,7 +164,7 @@ export function lineChart({ series, labels, height = 280, format = (v) => v.toFi
   hi += pad;
   const x = (i) => L + (i * (W - L - R)) / Math.max(1, labels.length - 1);
   const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  const svg = h("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": series.map((s) => s.name).join(" and ") });
+  const svg = h("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": name || series.map((s) => s.name).join(" and ") });
   for (let i = 0; i <= 4; i++) {
     const v = lo + ((hi - lo) * i) / 4;
     svg.append(h("line", { class: "gridline", x1: L, x2: W - R, y1: y(v), y2: y(v) }), h("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, format(v)));
@@ -176,7 +179,18 @@ export function lineChart({ series, labels, height = 280, format = (v) => v.toFi
     let pen = false;
     const d = s.values.map((v, i) => (v == null ? ((pen = false), "") : `${pen ? "L" : ((pen = true), "M")}${x(i)},${y(v)}`)).join("");
     svg.append(h("path", { d, class: "draw" + (s.dash ? " dash" : ""), stroke: s.color, pathLength: s.dash ? null : 1 }));
-    s.values.forEach((v, i) => v != null && svg.append(h("circle", { cx: x(i), cy: y(v), r: 3.5, fill: s.color, class: "dot" }, h("title", null, `${s.name}, ${labels[i]}: ${format(v)}`))));
+    s.values.forEach((v, i) => dots && v != null && svg.append(h("circle", { cx: x(i), cy: y(v), r: 3.5, fill: s.color, class: "dot" }, h("title", null, `${s.name}, ${labels[i]}: ${format(v)}`))));
+  }
+  if (onHover) {
+    const rule = h("line", { class: "rule", y1: T, y2: H - B, x1: -10, x2: -10 });
+    svg.append(rule);
+    svg.addEventListener("pointermove", (e) => {
+      const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(labels.length - 1, Math.round(((px - L) / (W - L - R)) * (labels.length - 1))));
+      rule.setAttribute("x1", x(i));
+      rule.setAttribute("x2", x(i));
+      onHover(i);
+    });
   }
   return h("div", { class: "scroll" }, svg);
 }
@@ -197,54 +211,8 @@ export function columns(rows, { height = 180, format = formats.int } = {}) {
       h("i", { style: `--h:${(100 * r.value) / top}%;--i:${i};${r.color ? `background:${r.color}` : ""}` }), h("span", null, r.name)))));
 }
 
-// ---------- data table with search, sort, paging and export
-export function dataTable({ cols, rows, pageSize = 20, onRow, csvName, searchLabel = "Search", filters = [], sort: first }) {
-  let query = "", sort = first || null, page = 0;
-  const body = h("tbody"), info = h("span", { class: "muted", "aria-live": "polite" });
-  const prev = h("button", { type: "button", onclick: () => (page--, draw()) }, "Previous");
-  const next = h("button", { type: "button", onclick: () => (page++, draw()) }, "Next");
-  const head = h("tr", null, cols.map((c, i) =>
-    h("th", { class: c.num ? "num" : null }, h("button", { type: "button", class: "th", onclick: () => {
-      sort = { i, dir: sort?.i === i ? -sort.dir : c.num ? -1 : 1 };
-      page = 0;
-      draw();
-    } }, c.label))));
-  const current = () => {
-    let out = rows.filter((r) => filters.every((f) => f.test(r)) &&
-      (!query || cols.some((c) => String(c.get(r)).toLowerCase().includes(query))));
-    if (sort) {
-      const get = cols[sort.i].get;
-      out = [...out].sort((a, b) => sort.dir * (typeof get(a) === "number" ? get(a) - get(b) : String(get(a)).localeCompare(String(get(b)))));
-    }
-    return out;
-  };
-  function draw() {
-    const list = current();
-    const pages = Math.max(1, Math.ceil(list.length / pageSize));
-    page = Math.max(0, Math.min(page, pages - 1));
-    head.querySelectorAll("th").forEach((th, i) => th.setAttribute("aria-sort", sort?.i === i ? (sort.dir > 0 ? "ascending" : "descending") : "none"));
-    body.replaceChildren(...list.slice(page * pageSize, (page + 1) * pageSize).map((r, k) =>
-      h("tr", { class: onRow ? "click" : null, style: `--i:${k}`, tabindex: onRow ? 0 : null,
-        onclick: onRow && ((e) => !e.target.closest("button,a") && onRow(r)), onkeydown: onRow && ((e) => e.key === "Enter" && onRow(r)) },
-        cols.map((c) => h("td", { class: [c.num && "num", c.cls?.(r)].filter(Boolean).join(" ") || null }, c.render ? c.render(r) : String(c.get(r)))))));
-    if (!list.length) body.append(h("tr", null, h("td", { colspan: cols.length }, "Nothing matches. Clear the search or filters.")));
-    info.textContent = `${list.length.toLocaleString("en-US")} results, page ${page + 1} of ${pages}`;
-    prev.disabled = page === 0;
-    next.disabled = page >= pages - 1;
-  }
-  const search = h("input", { type: "search", placeholder: searchLabel, "aria-label": searchLabel, oninput: (e) => ((query = e.target.value.trim().toLowerCase()), (page = 0), draw()) });
-  draw();
-  const node = h("div", { class: "table" },
-    h("div", { class: "toolbar" }, search, ...filters.map((f) => f.control).filter(Boolean),
-      csvName && h("button", { type: "button", onclick: () => download(csvName, toCsv([cols.map((c) => c.label), ...current().map((r) => cols.map((c) => c.get(r)))])) }, icon("down"), "Export CSV")),
-    h("div", { class: "scroll" }, h("table", null, h("thead", null, head), body)),
-    h("div", { class: "pager" }, info, h("span", null, prev, next)));
-  node.redraw = () => ((page = 0), draw());
-  return node;
-}
-
 // ---------- application shell
-export function createApp({ name, mark, home = "index.html", nav, routes, search, notes = [], settings, prefix }) {
+export function createApp({ name, mark, home = "index.html", nav, routes, search, notes = [], settings, onClear, prefix }) {
   const prefs = store.get(prefix + ".prefs", {});
   const applyPrefs = () => {
     document.documentElement.dataset.theme = prefs.theme || "default";
@@ -255,16 +223,14 @@ export function createApp({ name, mark, home = "index.html", nav, routes, search
   const main = h("main", { id: "main", tabindex: -1 });
   new MutationObserver(() => reveal(main)).observe(main, { childList: true, subtree: true }); // cards added after a fetch
   const links = new Map();
-  const side = h("aside", { class: "side", id: "side" },
-    h("a", { class: "brand", href: home }, mark(), h("span", null, name)),
-    h("nav", { "aria-label": "Workspace" }, nav.map((n) => n.group ? h("p", { class: "group" }, n.group) :
-      (links.set(n.path, h("a", { href: "#/" + n.path }, icon(n.icon), h("span", null, n.label))), links.get(n.path)))));
-  const scrim = h("div", { class: "scrim", onclick: () => toggle(false) });
+  const side = h("nav", { class: "tabs", id: "tabs", "aria-label": "Workspace" },
+    nav.map((n) => (links.set(n.path, h("a", { href: "#/" + n.path }, n.label)), links.get(n.path))));
   const toggle = (open) => {
     document.body.classList.toggle("nav-open", open);
     burger.setAttribute("aria-expanded", String(open));
   };
-  const burger = h("button", { class: "burger", type: "button", "aria-label": "Menu", "aria-expanded": "false", "aria-controls": "side", onclick: () => toggle(!document.body.classList.contains("nav-open")) }, icon("menu"));
+  const burger = h("button", { class: "burger", type: "button", "aria-label": "Menu", "aria-expanded": "false", "aria-controls": "tabs", onclick: () => toggle(!document.body.classList.contains("nav-open")) }, icon("menu"));
+  addEventListener("keydown", (e) => e.key === "Escape" && toggle(false));
 
   // command palette
   const input = h("input", { type: "text", placeholder: "Search pages and records", "aria-label": "Search", autocomplete: "off" });
@@ -320,25 +286,30 @@ export function createApp({ name, mark, home = "index.html", nav, routes, search
   };
   paintBadge();
 
-  const top = h("header", { class: "top" }, burger,
-    h("button", { type: "button", class: "searchbtn", onclick: openPalette }, icon("search"), h("span", null, "Search"), h("kbd", null, "Ctrl K")),
-    h("button", { type: "button", class: "iconbtn", "aria-label": "Notifications", onclick: () => (drawer.showModal(), store.set(prefix + ".seen", notes.length), paintBadge()) }, icon("bell"), badge),
-    h("a", { class: "iconbtn", href: "#/settings", "aria-label": "Settings" }, icon("gear")));
-  document.body.append(h("a", { class: "skip", href: "#main", onclick: (e) => (e.preventDefault(), main.focus()) }, "Skip to content"), side, scrim, h("div", { class: "frame" }, top, main), palette, drawer);
+  const top = h("header", { class: "top" },
+    h("div", { class: "topline" },
+      h("a", { class: "brand", href: home }, mark(), h("span", null, name)),
+      h("button", { type: "button", class: "searchbtn", onclick: openPalette, "aria-label": "Search" }, icon("search"), h("span", null, "Search"), h("kbd", null, "Ctrl K")),
+      h("button", { type: "button", class: "iconbtn", "aria-label": "Data notes", title: "Data notes", onclick: () => (drawer.showModal(), store.set(prefix + ".seen", notes.length), paintBadge()) }, icon("bell"), badge),
+      h("a", { class: "iconbtn", href: "#/settings", "aria-label": "Settings", title: "Settings" }, icon("gear")),
+      burger),
+    side);
+  document.body.append(h("a", { class: "skip", href: "#main", onclick: (e) => (e.preventDefault(), main.focus()) }, "Skip to content"), top, main, palette, drawer);
 
   function settingsView(root) {
     const set = (k, v) => ((prefs[k] = v), store.set(prefix + ".prefs", prefs), applyPrefs());
     root.append(pageHead("Settings", "Preferences are saved on this device."),
       card("Appearance",
-        h("div", { class: "setting" }, h("div", null, h("h3", null, "Theme"), h("p", null, "Colour scheme of the workspace.")), segmented([["default", "Default"], ["alt", "Alternate"]], prefs.theme || "default", (v) => set("theme", v), "Theme")),
+        h("div", { class: "setting" }, h("div", null, h("h3", null, "Theme"), h("p", null, "Colour scheme of the workspace.")), segmented([["default", "Deep ocean"], ["alt", "Chart paper"]], prefs.theme || "default", (v) => set("theme", v), "Theme")),
         h("div", { class: "setting" }, h("div", null, h("h3", null, "Motion"), h("p", null, "Transitions, counters and camera movement.")), segmented([["on", "On"], ["off", "Reduced"]], prefs.motion || "on", (v) => set("motion", v), "Motion")),
         h("div", { class: "setting" }, h("div", null, h("h3", null, "Density"), h("p", null, "Spacing of tables and lists.")), segmented([["comfortable", "Comfortable"], ["compact", "Compact"]], prefs.density || "comfortable", (v) => set("density", v), "Density"))),
       card("Your data",
-        h("div", { class: "setting" }, h("div", null, h("h3", null, "Export"), h("p", null, "Everything this site has saved on this device, as JSON.")),
+        h("div", { class: "setting" }, h("div", null, h("h3", null, "Export"), h("p", null, "Saved points, areas of interest, lines and preferences, as JSON.")),
           h("button", { type: "button", onclick: () => download(prefix + "-data.json", JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith(prefix + ".")).map((k) => [k, store.get(k)])), null, 2), "application/json") }, "Download")),
         h("div", { class: "setting" }, h("div", null, h("h3", null, "Clear"), h("p", null, "Removes saved items and preferences from this browser.")),
-          h("button", { type: "button", class: "danger", onclick: () => {
+          h("button", { type: "button", class: "danger", onclick: async () => {
             if (!confirm("Remove everything saved on this device for this site?")) return;
+            await onClear?.();
             Object.keys(localStorage).filter((k) => k.startsWith(prefix + ".")).forEach((k) => localStorage.removeItem(k));
             location.reload();
           } }, "Clear saved data"))));
@@ -355,7 +326,8 @@ export function createApp({ name, mark, home = "index.html", nav, routes, search
       cleanup = null;
       const root = h("div", { class: "page" });
       main.replaceChildren(root);
-      links.forEach((a, key) => a.toggleAttribute("aria-current", key === (path || nav.find((n) => n.path !== undefined).path)));
+      links.forEach((a, key) => (key === (path || nav[0].path) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+      side.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
       try {
         if (!view) root.append(empty("Page not found", "That address does not match any page.", h("a", { class: "btn primary", href: "#/" }, "Go to overview")));
         else cleanup = await view(root, params);

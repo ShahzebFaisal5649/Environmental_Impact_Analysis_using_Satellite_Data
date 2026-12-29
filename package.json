@@ -1,0 +1,9 @@
+{
+  "name": "greenline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python -m http.server -d web 8000"
+  }
+}

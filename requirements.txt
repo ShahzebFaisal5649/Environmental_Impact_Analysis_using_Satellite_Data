@@ -1,6 +1,7 @@
 numpy
 rasterio
 requests
+pillow
 # notebook
 earthengine-api
 folium

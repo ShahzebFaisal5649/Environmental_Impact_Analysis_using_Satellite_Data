@@ -16,7 +16,7 @@ export function landing({ onStep } = {}) {
         steps.forEach((s) => s.classList.toggle("on", s === e.target));
         onStep?.(steps.indexOf(e.target));
       }),
-    { rootMargin: "-45% 0px -45% 0px" }
+    { rootMargin: innerWidth > 860 ? "-45% 0px -45% 0px" : "-78% 0px -12% 0px" }
   );
   steps.forEach((s) => io.observe(s));
   steps[0].classList.add("on");

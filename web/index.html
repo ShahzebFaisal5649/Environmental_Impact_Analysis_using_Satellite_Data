@@ -3,43 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08303f">
 <title>Greenline · vegetation change from orbit</title>
-<meta name="description" content="Landsat vegetation composites draped over real terrain, with change detection between years.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="theme.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23405c17'/%3E%3Cpath d='M4 24l8-11 5 6 4-5 7 10z' fill='white'/%3E%3C/svg%3E">
-<style>.hero{background:var(--stage);color:var(--stage-ink)}.hero-copy p{color:#b3bda4}.hero .btn{background:transparent;color:var(--stage-ink);border-color:#56634a}.hero .btn.primary{background:#a9c95a;border-color:#a9c95a;color:#141a05}
-.land-nav:not(.solid) a:not(.btn),.land-nav:not(.solid) .brand{color:var(--stage-ink)}</style>
+<meta name="description" content="Landsat vegetation composites over real terrain: change detection, areas of interest, transects, hotspots and GeoTIFF export, for any place on land.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,600;0,700;1,600;1,700&amp;family=Alegreya+Sans:wght@400;500;700&amp;family=Alegreya+Sans+SC:wght@500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <header class="land-nav">
-  <a class="brand" href="index.html"><svg viewBox='0 0 32 32'><rect width='32' height='32' rx='3' fill='#405c17'/><path d='M4 24l8-11 5 6 4-5 7 10z' fill='#fff'/></svg>Greenline</a>
-  <div class="links"><a href="#story">From orbit</a><a href="#tools">Tools</a><a class="btn primary" href="app.html">Open the workspace</a></div>
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="m-ring" cx="16" cy="16" r="14"/><path class="m-line" d="M2.500 19c5-1 7-7 12-6s6 6 15 3"/><circle class="m-dot" cx="22" cy="9" r="2.600"/></svg>Greenline</a>
+  <div class="links"><a href="#story">From orbit</a><a href="#tools">Instruments</a><a href="#figures">Figures</a><a class="btn primary" href="app.html">Open the workspace</a></div>
 </header>
 <main>
 <section class="hero">
   <div class="stage" id="hero"></div>
   <div class="hero-copy">
-    <h1><span><i style="--i:0">See where</i></span><span><i style="--i:1">the green went.</i></span></h1>
-    <p>Landsat summers laid over real terrain. Compare years, measure what changed and follow single places through time.</p>
-    <div class="row"><a class="btn primary" href="app.html#/area/bay">Explore the Bay Area</a><a class="btn" href="app.html#/change/lahore">Change around Lahore</a></div>
+    <h1>See where the green <em>went.</em></h1>
+    <p>Landsat seasons laid over real terrain. Draw your site, measure what changed and take the layers into your GIS.</p>
+    <div class="row"><a class="btn primary" href="app.html#/area/bay">Explore the Bay Area</a><a class="btn" href="app.html#/new">Analyse your own place</a></div>
+    <div class="hero-key"><span>Landsat 8 and 9</span><span>Copernicus elevation</span><span>No account</span></div>
   </div>
 </section>
 <section class="band" id="story"><div class="inner story">
   <div id="steps"></div>
   <div class="sticky"><div class="stage" id="tour"></div></div>
 </div></section>
-<section class="band"><div class="inner"><h2>Vegetated share of each area</h2><div class="scroll" id="table"></div><p class="muted">Share of clear pixels with NDVI above 0.4, from seasonal median composites.</p></div></section>
 <section class="band" id="tools"><div class="inner">
-  <h2>Work with the composites</h2>
-  <p class="lede">No account needed. Points you save stay on your device.</p>
-  <div class="feature-rows">
-    <a href="app.html#/area/bay" data-reveal><h3>3D explorer</h3><p>Orbit the terrain, switch years and layers, click anywhere to keep that point.</p><b>&rarr;</b></a>
-    <a href="app.html#/compare/kansas" data-reveal><h3>Swipe compare</h3><p>Drag a divider across two years of the same ground.</p><b>&rarr;</b></a>
-    <a href="app.html#/change/lahore" data-reveal><h3>Change detection</h3><p>Set the threshold and read the area gained and lost in square kilometres.</p><b>&rarr;</b></a>
-    <a href="app.html#/points" data-reveal><h3>Watched points</h3><p>NDVI over the years for the places you care about, with CSV export.</p><b>&rarr;</b></a>
+  <h2>Instruments for site work</h2>
+  <p class="lede">Each one runs on the built-in areas and on any square of land you build yourself. Your files are read in the browser and are not uploaded.</p>
+  <div class="entries">
+    <a href="app.html#/new" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c-10 10-10 26 0 36M24 6c10 10 10 26 0 36"/><path class="c" d="M26 14h10v10H26z"/></svg><div><h3>Any place on land</h3><p>Name a centre point and a size. The composites are built from the public Landsat archive back to 2013.</p></div></a>
+    <a href="app.html#/zones/bay" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 8h38v32H5z"/><path class="c" d="M13 17l13-4 10 10-6 12-15-3z"/></svg><div><h3>Areas of interest</h3><p>Draw a boundary or upload GeoJSON or KML. Statistics and class areas for that ground, every year.</p></div></a>
+    <a href="app.html#/change/lahore" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 8h38v32H5z"/><path class="c" d="M11 15h9v5h5v7H14v-5h-3zM30 27h8v8h-8z"/></svg><div><h3>Change and hotspots</h3><p>Loss and gain with your threshold, a class transition matrix and ranked patches as GeoJSON.</p></div></a>
+    <a href="app.html#/transect/bay" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40h38M5 40V8"/><path d="M9 33l8-11 6 6 8-16 10 14"/><path class="c" d="M9 36l8-3 8-9 7 6 9-4"/></svg><div><h3>Transect profile</h3><p>Elevation and NDVI along any line, with the position marked on the map as you read.</p></div></a>
+    <a href="app.html#/points" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43s13-12 13-22a13 13 0 10-26 0c0 10 13 22 13 22z"/><circle class="c" cx="24" cy="21" r="5"/></svg><div><h3>Field points</h3><p>Upload a CSV of sample plots and read the NDVI of each through the years.</p></div></a>
+    <a href="app.html#/export/bay" data-reveal><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11zM30 5v9h9"/><path class="c" d="M25 21v13M19 29l6 6 6-6"/></svg><div><h3>GeoTIFF and report</h3><p>Georeferenced NDVI, change, class and elevation rasters, and a printable site report.</p></div></a>
   </div>
 </div></section>
+<section class="band" id="figures"><div class="inner"><h2>Vegetated share of the built-in areas</h2><div class="scroll" id="table"></div><p class="muted">Share of clear pixels with NDVI above 0.4, from seasonal median composites. Lahore is measured in February to April, the others June to August.</p></div></section>
 </main>
 <footer class="foot"><span>Landsat 8 and 9 imagery courtesy of the U.S. Geological Survey. Copernicus DEM GLO-30. Both via Microsoft Planetary Computer.</span><a href="https://github.com/ShahzebFaisal5649/Environmental_Impact_Analysis_using_Satellite_Data">Source on GitHub</a></footer>
 <script type="module" src="home.js"></script>
